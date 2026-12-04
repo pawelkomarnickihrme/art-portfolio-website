@@ -44,7 +44,7 @@ function Viewer({ artworks }: { artworks: Artwork[] }) {
   // A click on the wall beside the work puts it back. Where the press began is
   // kept so the end of a pan or a pull is not mistaken for one.
   const press = useRef<{ x: number; y: number } | null>(null)
-  const onWall = (target: EventTarget) => !(target as Element).closest('img')
+  const onWall = (target: EventTarget) => !(target as Element).closest('img, button')
 
   const chrome = 'text-[0.9375rem] leading-none text-muted-foreground hover:text-foreground'
 
@@ -54,6 +54,17 @@ function Viewer({ artworks }: { artworks: Artwork[] }) {
       <Ramka.Content
         aria-label={art?.title || 'Work'}
         className="lb-content fixed inset-0 z-50 flex flex-col text-foreground outline-none"
+        /* Captured, so ramka's own gestures cannot swallow the press first. */
+        onPointerDownCapture={(e) => {
+          press.current = onWall(e.target) ? { x: e.clientX, y: e.clientY } : null
+        }}
+        onClickCapture={(e) => {
+          const from = press.current
+          press.current = null
+          if (from && onWall(e.target) && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 6) {
+            setOpen(false, { focusVisible: false })
+          }
+        }}
       >
         {/* The stage is the box a zoomed work pans within, so its edges stay
             reachable instead of sliding under the title and the counter. Those
@@ -77,16 +88,6 @@ function Viewer({ artworks }: { artworks: Artwork[] }) {
             aria-label="Works"
             aria-roledescription="carousel"
             className="lb-slides min-h-0 flex-1"
-            onPointerDown={(e) => {
-              press.current = onWall(e.target) ? { x: e.clientX, y: e.clientY } : null
-            }}
-            onClick={(e) => {
-              const from = press.current
-              press.current = null
-              if (from && onWall(e.target) && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 6) {
-                setOpen(false, { focusVisible: false })
-              }
-            }}
           >
             {artworks.map((work, i) => {
               const ratio = work.ratio ?? work.wcm / work.hcm
