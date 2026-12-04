@@ -170,25 +170,38 @@
     }
   }
 
-  /* The lightbox arrives on the wall it was opened from, so only the
-     opacity moves; the work itself eases between fit and detail. */
-  @media (prefers-reduced-motion: no-preference) {
-    .lb-open {
-      animation: lb-in 180ms ease-out both;
-    }
+  /* The lightbox arrives on the wall it was opened from, so only the opacity
+     moves. The --lightbox-* variables are written by @ramka/react. */
+  .lb-backdrop,
+  .lb-content {
+    opacity: 0;
+    transition: opacity
+      var(--lightbox-pull-snap-duration, var(--lightbox-vt-duration, 360ms))
+      var(--lightbox-pull-snap-easing, ease-out);
+  }
 
-    .lb-settle {
-      transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  .lb-content[data-open] {
+    opacity: 1;
+  }
+
+  /* Pulling the work down lets the wall show through behind it. */
+  .lb-backdrop[data-open] {
+    opacity: calc(1 - var(--lightbox-pull-progress, 0) * 0.6);
+  }
+
+  .lb-backdrop[data-pulling] {
+    transition: none;
+  }
+
+  @starting-style {
+    .lb-backdrop[data-open],
+    .lb-content[data-open] {
+      opacity: 0;
     }
   }
 
-  @keyframes lb-in {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
+  .lb-slides {
+    scrollbar-width: none;
   }
 
   @keyframes draw-measure {
