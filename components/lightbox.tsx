@@ -22,7 +22,9 @@ export function Lightbox({
   return (
     // The wall's copy of a work is the same photograph, already decoded, so
     // there is nothing to wait for before the work lifts off the wall.
-    <Ramka.Root loop awaitImageDecode={false}>
+    // "relaxed" is ramka's gentlest motion: a soft start and a long settle, so a
+    // work goes back to the wall quietly instead of snapping there.
+    <Ramka.Root loop awaitImageDecode={false} viewTransition="relaxed">
       {children}
       <Viewer artworks={artworks} />
     </Ramka.Root>
@@ -30,7 +32,7 @@ export function Lightbox({
 }
 
 function Viewer({ artworks }: { artworks: Artwork[] }) {
-  const { activeIndex } = useLightboxContext()
+  const { activeIndex, setOpen } = useLightboxContext()
   const art = artworks[activeIndex]
 
   const zoomRef = useRef<LightboxZoomRef>(null)
@@ -38,6 +40,11 @@ function Viewer({ artworks }: { artworks: Artwork[] }) {
   const [zoom, setZoom] = useState({ index: -1, scale: 1 })
   const scale = zoom.index === activeIndex ? zoom.scale : 1
   const zoomed = scale > 1.001
+
+  // A click on the wall beside the work puts it back. Where the press began is
+  // kept so the end of a pan or a pull is not mistaken for one.
+  const press = useRef<{ x: number; y: number } | null>(null)
+  const onWall = (target: EventTarget) => !(target as Element).closest('img')
 
   const chrome = 'text-[0.9375rem] leading-none text-muted-foreground hover:text-foreground'
 
@@ -70,6 +77,16 @@ function Viewer({ artworks }: { artworks: Artwork[] }) {
             aria-label="Works"
             aria-roledescription="carousel"
             className="lb-slides min-h-0 flex-1"
+            onPointerDown={(e) => {
+              press.current = onWall(e.target) ? { x: e.clientX, y: e.clientY } : null
+            }}
+            onClick={(e) => {
+              const from = press.current
+              press.current = null
+              if (from && onWall(e.target) && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 6) {
+                setOpen(false, { focusVisible: false })
+              }
+            }}
           >
             {artworks.map((work, i) => {
               const ratio = work.ratio ?? work.wcm / work.hcm
